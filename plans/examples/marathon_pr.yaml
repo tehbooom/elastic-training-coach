@@ -1,0 +1,107 @@
+plan_id: marathon-sub-330-example
+name: "16-Week Sub-3:30 Marathon Build"
+status: paused
+units: us
+start_date: 2027-01-04
+end_date: 2027-04-25
+notes: "Example marathon plan with Base, Build, Peak, and Taper phases."
+
+event:
+  name: "Spring City Marathon"
+  type: marathon
+  date: 2027-04-25
+  target_time_minutes: 210
+
+goals:
+  - id: marathon-finish
+    category: event
+    metric: race_time_min
+    discipline: run
+    distance: 26.2
+    distance_unit: mi
+    direction: decrease
+    baseline: 228.0
+    target: 210.0
+    unit: min
+    priority: primary
+
+  - id: maintain-weight
+    category: body_comp
+    metric: weight
+    direction: maintain
+    baseline: 175.0
+    target: 175.0
+    unit: lb
+    priority: secondary
+
+daily_targets:
+  calories: 2800
+  protein_g: 150
+  carbs_g: 375
+  steps: 11000
+  sleep_hours: 8.0
+
+weekly_targets:
+  total_sessions: 6
+  by_discipline:
+    run: { sessions: 5, distance: 40.0, unit: mi }
+    lifting: { sessions: 1 }
+
+weekly_schedule:
+  - day: mon
+    name: "Rest / Mobility"
+    discipline: rest
+  - day: tue
+    name: "Easy Aerobic Run"
+    discipline: run
+    intensity: easy
+    target_distance: 6.0
+    unit: mi
+  - day: wed
+    name: "Threshold Intervals"
+    discipline: run
+    intensity: threshold
+    target_distance: 8.0
+    unit: mi
+  - day: thu
+    name: "Easy Run + Runner Strength"
+    discipline: run
+    intensity: easy
+    target_distance: 6.0
+    unit: mi
+  - day: thu
+    name: "Runner Strength Maintenance"
+    discipline: lifting
+    intensity: moderate
+    muscle_regions: [legs, core]
+    target_duration_min: 40
+  - day: fri
+    name: "Recovery Jog"
+    discipline: run
+    intensity: recovery
+    target_distance: 5.0
+    unit: mi
+  - day: sun
+    name: "Long Run"
+    discipline: run
+    intensity: easy
+    target_distance: 15.0
+    unit: mi
+
+phases:
+  - name: "Aerobic Base"
+    type: base
+    weeks: [1, 2, 3, 4]
+    volume_multiplier: 0.85
+  - name: "Marathon Build"
+    type: build
+    weeks: [5, 6, 7, 8, 9, 10]
+    volume_multiplier: 1.05
+  - name: "Peak Mileage"
+    type: peak
+    weeks: [11, 12, 13]
+    volume_multiplier: 1.2
+  - name: "Race Taper"
+    type: taper
+    weeks: [14, 15, 16]
+    volume_multiplier: 0.6

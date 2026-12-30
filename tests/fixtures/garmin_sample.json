@@ -1,0 +1,191 @@
+{
+  "activities": [
+    {
+      "activityId": 9001001,
+      "activityName": "Strength — Upper A",
+      "activityType": { "typeKey": "strength_training" },
+      "startTimeGMT": "2026-12-27 13:33:00",
+      "startTimeLocal": "2026-12-27 08:33:00",
+      "duration": 3360.0,
+      "elapsedDuration": 3420.0,
+      "distance": 0.0,
+      "elevationGain": 0.0,
+      "elevationLoss": 0.0,
+      "averageHR": 128.0,
+      "maxHR": 156.0,
+      "calories": 385.0,
+      "averageSpeed": 0.0,
+      "maxSpeed": 0.0,
+      "hrTimeInZone_1": 900.0,
+      "hrTimeInZone_2": 1500.0,
+      "hrTimeInZone_3": 840.0,
+      "hrTimeInZone_4": 120.0,
+      "hrTimeInZone_5": 0.0,
+      "locationName": null
+    },
+    {
+      "activityId": 9001002,
+      "activityName": "Easy Zone 2 Run",
+      "activityType": { "typeKey": "running" },
+      "startTimeGMT": "2026-12-26 12:00:00",
+      "startTimeLocal": "2026-12-26 07:00:00",
+      "duration": 2700.0,
+      "elapsedDuration": 2740.0,
+      "distance": 8046.72,
+      "elevationGain": 65.0,
+      "elevationLoss": 63.0,
+      "averageHR": 144.0,
+      "maxHR": 158.0,
+      "calories": 610.0,
+      "averageSpeed": 2.98,
+      "maxSpeed": 3.6,
+      "hrTimeInZone_1": 120.0,
+      "hrTimeInZone_2": 2200.0,
+      "hrTimeInZone_3": 380.0,
+      "hrTimeInZone_4": 0.0,
+      "hrTimeInZone_5": 0.0,
+      "locationName": "Greenway Trail"
+    },
+    {
+      "activityId": 9001003,
+      "activityName": "Hill Sprints 8x100m",
+      "activityType": { "typeKey": "track_running" },
+      "startTimeGMT": "2026-12-26 21:00:00",
+      "startTimeLocal": "2026-12-26 16:00:00",
+      "duration": 1200.0,
+      "elapsedDuration": 1350.0,
+      "distance": 2400.0,
+      "elevationGain": 80.0,
+      "elevationLoss": 80.0,
+      "averageHR": 155.0,
+      "maxHR": 182.0,
+      "calories": 260.0,
+      "averageSpeed": 3.8,
+      "maxSpeed": 6.9,
+      "locationName": "Local Park"
+    },
+    {
+      "activityId": 9001004,
+      "activityName": "Sunday 35lb Ruck",
+      "activityType": { "typeKey": "hiking" },
+      "startTimeGMT": "2026-12-27 17:00:00",
+      "startTimeLocal": "2026-12-27 12:00:00",
+      "duration": 3600.0,
+      "elapsedDuration": 3660.0,
+      "distance": 5632.7,
+      "elevationGain": 120.0,
+      "elevationLoss": 118.0,
+      "averageHR": 132.0,
+      "maxHR": 149.0,
+      "calories": 540.0,
+      "averageSpeed": 1.56,
+      "maxSpeed": 2.0,
+      "locationName": "Neighborhood Loop"
+    }
+  ],
+  "daily_summaries": {
+    "data": [
+      {
+        "calendarDate": "2026-12-26",
+        "movement": { "steps": { "value": 12450 } },
+        "heartRate": { "restingValue": 52, "minValue": 47, "maxValue": 182 },
+        "stress": { "avgLevel": 28, "maxLevel": 74 },
+        "intensityMinutes": { "moderate": 45, "vigorous": 20 }
+      },
+      {
+        "calendarDate": "2026-12-27",
+        "movement": { "steps": { "value": 10820 } },
+        "heartRate": { "restingValue": 54, "minValue": 49, "maxValue": 156 },
+        "stress": { "avgLevel": -1, "maxLevel": -1 },
+        "intensityMinutes": { "moderate": 60, "vigorous": 15 }
+      }
+    ]
+  },
+  "daily_steps": [
+    { "calendarDate": "2026-12-26", "totalSteps": 12450, "stepGoal": 10000, "totalDistance": 10200.0 },
+    { "calendarDate": "2026-12-27", "totalSteps": 10820, "stepGoal": 10000, "totalDistance": 8900.0 }
+  ],
+  "daily_stress": [
+    { "calendarDate": "2026-12-26", "overallStressLevel": 28 },
+    { "calendarDate": "2026-12-27", "overallStressLevel": -1 }
+  ],
+  "daily_sleep": {
+    "2026-12-26": {
+      "dailySleepDTO": {
+        "calendarDate": "2026-12-26",
+        "sleepTimeSeconds": 27360,
+        "deepSleepSeconds": 5400,
+        "lightSleepSeconds": 16200,
+        "remSleepSeconds": 5760,
+        "awakeSleepSeconds": 1200,
+        "napTimeSeconds": 0,
+        "avgHeartRate": 51.5,
+        "averageRespirationValue": 14.2,
+        "sleepScores": { "overall": { "value": 84, "qualifierKey": "GOOD" } }
+      },
+      "nextSleepNeed": { "calendarDate": "2026-12-27", "actual": 480 }
+    },
+    "2026-12-27": {
+      "dailySleepDTO": {
+        "calendarDate": "2026-12-27",
+        "sleepTimeSeconds": 19800,
+        "deepSleepSeconds": 2400,
+        "lightSleepSeconds": 13200,
+        "remSleepSeconds": 4200,
+        "awakeSleepSeconds": 2100,
+        "napTimeSeconds": 0,
+        "avgHeartRate": 57.0,
+        "sleepScores": { "overall": { "value": 58, "qualifierKey": "POOR" } }
+      }
+    }
+  },
+  "weight_measurements": {
+    "startDate": "2026-12-26",
+    "endDate": "2026-12-27",
+    "dateWeightList": [
+      {
+        "samplePk": 1001,
+        "calendarDate": "2026-12-26",
+        "timestampGMT": 1798286400000,
+        "weight": 86400.0,
+        "bmi": 25.8,
+        "bodyFat": 18.4,
+        "muscleMass": 38200.0
+      },
+      {
+        "samplePk": 1002,
+        "calendarDate": "2026-12-27",
+        "timestampGMT": 1798372800000,
+        "weight": 86100.0,
+        "bmi": 25.7,
+        "bodyFat": 18.2,
+        "muscleMass": 38250.0
+      }
+    ]
+  },
+  "food_logs": {
+    "2026-12-26": {
+      "mealDate": "2026-12-26",
+      "dailyNutritionContent": { "calories": 2150.0, "protein": 185.0, "carbs": 195.0, "fat": 68.0 },
+      "dailyNutritionGoals": { "calories": 2200.0, "protein": 180.0, "carbs": 210.0, "fat": 70.0 }
+    },
+    "2026-12-27": {
+      "mealDate": "2026-12-27",
+      "dailyNutritionContent": { "calories": 2080.0, "protein": 190.0, "carbs": 180.0, "fat": 64.0 },
+      "dailyNutritionGoals": {
+        "adjustedCalories": 2250.0,
+        "calories": 2200.0,
+        "protein": 180.0,
+        "carbs": 210.0,
+        "fat": 70.0
+      }
+    }
+  },
+  "vo2_max": [
+    {
+      "calendarDate": "2026-12-26",
+      "generic": { "calendarDate": "2026-12-26", "vo2MaxValue": 48, "vo2MaxPreciseValue": 48.3 },
+      "cycling": null
+    }
+  ]
+}

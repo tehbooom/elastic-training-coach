@@ -1,0 +1,37 @@
+{
+  "dynamic": "strict",
+  "properties": {
+    "@timestamp": { "type": "date" },
+    "measurement_date": { "type": "date", "format": "yyyy-MM-dd" },
+    "week_start_date": { "type": "date", "format": "yyyy-MM-dd" },
+    "record_type": { "type": "keyword" },
+    "source": { "type": "keyword" },
+    "report_id": { "type": "keyword" },
+    "category": { "type": "keyword" },
+    "metric_id": { "type": "keyword" },
+    "metric_name": {
+      "type": "text",
+      "fields": { "keyword": { "type": "keyword" } }
+    },
+    "raw_metric_name": { "type": "keyword" },
+    "body_region": { "type": "keyword" },
+    "value": { "type": "float" },
+    "value_text": { "type": "keyword" },
+    "comparator": { "type": "keyword" },
+    "unit": { "type": "keyword" },
+    "value_lb": { "type": "float" },
+    "value_kg": { "type": "float" },
+    "ref_low": { "type": "float" },
+    "ref_high": { "type": "float" },
+    "ref_range_text": { "type": "keyword" },
+    "optimal_low": { "type": "float" },
+    "optimal_high": { "type": "float" },
+    "percentile": { "type": "float" },
+    "z_score": { "type": "float" },
+    "t_score": { "type": "float" },
+    "flag": { "type": "keyword" },
+    "out_of_range": { "type": "boolean" },
+    "fasting": { "type": "boolean" },
+    "notes": { "type": "text" }
+  }
+}

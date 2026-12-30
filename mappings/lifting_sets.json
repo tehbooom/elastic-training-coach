@@ -1,0 +1,48 @@
+{
+  "dynamic": "strict",
+  "properties": {
+    "@timestamp": { "type": "date" },
+    "source": { "type": "keyword" },
+    "workout_id": { "type": "keyword" },
+    "workout_date": { "type": "date", "format": "yyyy-MM-dd" },
+    "week_start_date": { "type": "date", "format": "yyyy-MM-dd" },
+    "workout_title": {
+      "type": "text",
+      "fields": { "keyword": { "type": "keyword" } }
+    },
+    "routine_id": { "type": "keyword" },
+    "workout_start_time": { "type": "date" },
+    "workout_end_time": { "type": "date" },
+    "exercise_index": { "type": "integer" },
+    "exercise_id": { "type": "keyword" },
+    "exercise_title": {
+      "type": "text",
+      "fields": { "keyword": { "type": "keyword" } }
+    },
+    "exercise_notes": { "type": "text" },
+    "superset_id": { "type": "integer" },
+    "primary_muscle_group": { "type": "keyword" },
+    "secondary_muscle_groups": { "type": "keyword" },
+    "muscle_region": { "type": "keyword" },
+    "equipment": { "type": "keyword" },
+    "exercise_type": { "type": "keyword" },
+    "is_custom_exercise": { "type": "boolean" },
+    "set_index": { "type": "integer" },
+    "set_type": { "type": "keyword" },
+    "is_working_set": { "type": "boolean" },
+    "weight_kg": { "type": "float" },
+    "weight_lb": { "type": "float" },
+    "reps": { "type": "integer" },
+    "volume_kg": { "type": "float" },
+    "volume_lb": { "type": "float" },
+    "estimated_1rm_kg": { "type": "float" },
+    "estimated_1rm_lb": { "type": "float" },
+    "distance_meters": { "type": "float" },
+    "distance_miles": { "type": "float" },
+    "distance_km": { "type": "float" },
+    "duration_seconds": { "type": "integer" },
+    "rpe": { "type": "float" },
+    "rir": { "type": "float" },
+    "custom_metric": { "type": "float" }
+  }
+}

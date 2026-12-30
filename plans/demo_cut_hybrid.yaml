@@ -1,0 +1,171 @@
+plan_id: demo-cut-hybrid-2026
+name: "8-Week Lean Cut & Hybrid Conditioning (Demo)"
+status: active
+units: us
+start_date: 2026-11-02
+end_date: 2026-12-27
+notes: >
+  Public demo plan: drop ~8 lb (~1 lb/wk) while maintaining or pushing upper/lower
+  strength, running 2x/wk, sprinting 1x/wk, and rucking 1x/wk. Includes a Week 5 deload.
+
+goals:
+  - id: weight-cut
+    category: body_comp
+    metric: weight
+    direction: decrease
+    baseline: 196.0
+    target: 188.0
+    unit: lb
+    weekly_rate: -1.0
+    priority: primary
+
+  - id: bench-e1rm
+    category: strength_pr
+    metric: e1rm
+    exercise: "Bench Press (Barbell)"
+    direction: increase
+    baseline: 255.0
+    target: 270.0
+    unit: lb
+    priority: secondary
+
+  - id: squat-e1rm
+    category: strength_pr
+    metric: e1rm
+    exercise: "Squat (Barbell)"
+    direction: increase
+    baseline: 315.0
+    target: 330.0
+    unit: lb
+    priority: secondary
+
+  - id: run-5k-time
+    category: cardio_pr
+    metric: race_time_min
+    discipline: run
+    distance: 3.1
+    distance_unit: mi
+    direction: decrease
+    baseline: 24.5
+    target: 22.5
+    unit: min
+    priority: secondary
+
+daily_targets:
+  calories: 2200
+  protein_g: 185
+  carbs_g: 210
+  fat_g: 68
+  steps: 10000
+  sleep_hours: 7.5
+
+weekly_targets:
+  total_sessions: 8
+  by_discipline:
+    lifting: { sessions: 4 }
+    run: { sessions: 2, distance: 9.0, unit: mi }
+    sprint: { sessions: 1 }
+    ruck: { sessions: 1, distance: 4.0, unit: mi }
+  muscle_region_sets:
+    chest: 12
+    back: 14
+    legs: 14
+    shoulders: 8
+    arms: 8
+    core: 6
+
+weekly_schedule:
+  - day: mon
+    name: "Upper Strength A"
+    discipline: lifting
+    intensity: heavy
+    muscle_regions: [chest, back, shoulders, arms]
+    key_exercises: ["Bench Press (Barbell)", "Bent Over Row (Barbell)", "Overhead Press (Barbell)"]
+    target_duration_min: 60
+    target_sets: 18
+    target_rpe: 8.0
+
+  - day: tue
+    name: "Easy Aerobic Run"
+    discipline: run
+    intensity: easy
+    target_duration_min: 45
+    target_distance: 5.0
+    unit: mi
+
+  - day: wed
+    name: "Lower Strength A"
+    discipline: lifting
+    intensity: heavy
+    muscle_regions: [legs, core]
+    key_exercises: ["Squat (Barbell)", "Romanian Deadlift (Barbell)", "Plank"]
+    target_duration_min: 60
+    target_sets: 16
+    target_rpe: 8.0
+
+  - day: thu
+    name: "Hill Sprints"
+    discipline: sprint
+    intensity: interval
+    target_duration_min: 30
+    target_distance: 2.0
+    unit: mi
+    notes: "8x100m hard hill sprints with walk-back recovery"
+
+  - day: fri
+    name: "Upper Hypertrophy B"
+    discipline: lifting
+    intensity: moderate
+    muscle_regions: [chest, back, shoulders, arms]
+    key_exercises: ["Incline Bench Press (Dumbbell)", "Pull Up", "Lateral Raise (Dumbbell)"]
+    target_duration_min: 55
+    target_sets: 18
+    target_rpe: 8.0
+
+  - day: sat
+    name: "Lower Hypertrophy B"
+    discipline: lifting
+    intensity: moderate
+    muscle_regions: [legs, core]
+    key_exercises: ["Bulgarian Split Squat", "Leg Curl (Machine)", "Hanging Leg Raise"]
+    target_duration_min: 50
+    target_sets: 14
+    target_rpe: 7.5
+
+  - day: sat
+    name: "Tempo Run"
+    discipline: run
+    intensity: tempo
+    target_duration_min: 35
+    target_distance: 4.0
+    unit: mi
+
+  - day: sun
+    name: "35 lb Ruck"
+    discipline: ruck
+    intensity: easy
+    target_duration_min: 65
+    target_distance: 4.0
+    unit: mi
+    notes: "Zone 2 pack walk with 35 lb plate"
+
+phases:
+  - name: "Cut & Build I"
+    type: cut
+    weeks: [1, 2, 3, 4]
+    volume_multiplier: 1.0
+
+  - name: "Recovery Deload"
+    type: deload
+    weeks: [5]
+    volume_multiplier: 0.65
+    notes: "Drop working volume ~35% and bring calories to maintenance for fatigue clearance."
+    overrides:
+      daily_targets:
+        calories: 2550
+        carbs_g: 275
+
+  - name: "Cut & Push II"
+    type: peak
+    weeks: [6, 7, 8]
+    volume_multiplier: 1.05

@@ -1,0 +1,127 @@
+plan_id: ironman-703-example
+name: "16-Week Ironman 70.3 Prep"
+status: paused
+units: us
+start_date: 2027-02-01
+end_date: 2027-05-23
+notes: "Example multi-discipline triathlon plan with swim, bike, run, and weekend bricks."
+
+event:
+  name: "Ironman 70.3"
+  type: triathlon
+  date: 2027-05-23
+  target_time_minutes: 330
+
+goals:
+  - id: 703-finish
+    category: event
+    metric: race_time_min
+    discipline: triathlon
+    direction: decrease
+    baseline: 360.0
+    target: 330.0
+    unit: min
+    priority: primary
+
+  - id: bike-ftp
+    category: cardio_pr
+    metric: power_watts
+    discipline: cycling
+    direction: increase
+    baseline: 235.0
+    target: 260.0
+    unit: watts
+    priority: secondary
+
+daily_targets:
+  calories: 3100
+  protein_g: 165
+  carbs_g: 420
+  sleep_hours: 8.0
+
+weekly_targets:
+  total_sessions: 9
+  by_discipline:
+    swimming: { sessions: 2, distance: 3.0, unit: mi }
+    cycling: { sessions: 3, distance: 95.0, unit: mi }
+    run: { sessions: 3, distance: 22.0, unit: mi }
+    lifting: { sessions: 1 }
+
+weekly_schedule:
+  - day: mon
+    name: "Technique Swim"
+    discipline: swimming
+    intensity: easy
+    target_duration_min: 45
+    target_distance: 1.5
+    unit: mi
+  - day: tue
+    name: "FTP Bike Intervals"
+    discipline: cycling
+    intensity: threshold
+    target_duration_min: 75
+    target_distance: 25.0
+    unit: mi
+  - day: wed
+    name: "Tempo Run"
+    discipline: run
+    intensity: tempo
+    target_distance: 6.0
+    unit: mi
+  - day: wed
+    name: "Triathlete Strength"
+    discipline: lifting
+    intensity: moderate
+    muscle_regions: [legs, core, back]
+    target_duration_min: 40
+  - day: thu
+    name: "Endurance Swim"
+    discipline: swimming
+    intensity: moderate
+    target_duration_min: 50
+    target_distance: 1.5
+    unit: mi
+  - day: fri
+    name: "Aero Bike Tempo"
+    discipline: cycling
+    intensity: moderate
+    target_duration_min: 60
+    target_distance: 20.0
+    unit: mi
+  - day: sat
+    name: "Long Ride"
+    discipline: cycling
+    intensity: easy
+    target_duration_min: 165
+    target_distance: 50.0
+    unit: mi
+  - day: sat
+    name: "Brick Run off Bike"
+    discipline: run
+    intensity: race_pace
+    target_distance: 4.0
+    unit: mi
+  - day: sun
+    name: "Long Run"
+    discipline: run
+    intensity: easy
+    target_distance: 12.0
+    unit: mi
+
+phases:
+  - name: "Base"
+    type: base
+    weeks: [1, 2, 3, 4]
+    volume_multiplier: 0.85
+  - name: "Build"
+    type: build
+    weeks: [5, 6, 7, 8, 9, 10, 11]
+    volume_multiplier: 1.05
+  - name: "Peak"
+    type: peak
+    weeks: [12, 13, 14]
+    volume_multiplier: 1.15
+  - name: "Taper"
+    type: taper
+    weeks: [15, 16]
+    volume_multiplier: 0.6

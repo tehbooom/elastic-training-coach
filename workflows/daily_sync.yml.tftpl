@@ -1,0 +1,437 @@
+name: "${workflow_name}"
+description: "Daily previous-day training sync (${join(", ", enabled_sources)}) into canonical Elasticsearch indices."
+enabled: ${workflow_enabled}
+tags: ["training-coach", "daily-sync"]
+
+settings:
+  timezone: "${timezone}"
+  timeout: "10m"
+  on-failure:
+    retry:
+      max-attempts: 3
+      delay: "5s"
+      strategy: exponential
+      jitter: true
+
+consts:
+  activities_index: "${activities_index}"
+  lifting_sets_index: "${lifting_sets_index}"
+  daily_health_index: "${daily_health_index}"
+  hevy_workout_pipeline: "${hevy_workout_pipeline}"
+  hevy_set_pipeline: "${hevy_set_pipeline}"
+  garmin_activity_pipeline: "${garmin_activity_pipeline}"
+  garmin_daily_pipeline: "${garmin_daily_pipeline}"
+
+triggers:
+  - type: manual
+    inputs:
+      - name: target_date
+        type: string
+        required: false
+        default: ""
+  - type: scheduled
+    with:
+      rrule:
+        freq: DAILY
+        interval: 1
+        tzid: "${timezone}"
+        byhour: [${daily_sync_hour}]
+        byminute: [${daily_sync_minute}]
+
+steps:
+  - name: compute_yesterday
+    type: data.set
+    with:
+      yesterday: "{{ 'now' | date: '%s' | minus: 86400 | date: '%Y-%m-%d' }}"
+
+  - name: resolve_target_date
+    type: data.set
+    with:
+      target_date: "{% if inputs.target_date and inputs.target_date != '' %}{{ inputs.target_date }}{% else %}{{ variables.yesterday }}{% endif %}"
+
+  - name: resolve_since_iso
+    type: data.set
+    with:
+      since_iso: "{{ variables.target_date }}T00:00:00Z"
+%{ if enable_hevy }
+
+  # ── Hevy: incremental workout updates & deletes since target_date ──────────
+  - name: hevy_fetch_templates
+    type: http
+    connector-id: "${hevy_connector_name}"
+    timeout: "30s"
+    on-failure:
+      continue: true
+    with:
+      path: "/v1/exercise_templates"
+      method: "GET"
+      query:
+        page: "1"
+        pageSize: "100"
+
+  - name: hevy_parse_templates
+    type: data.set
+    with:
+      hevy_templates_payload: "$${{ steps.hevy_fetch_templates.output.body | json_parse }}"
+
+  - name: hevy_fetch_events
+    type: http
+    connector-id: "${hevy_connector_name}"
+    timeout: "30s"
+    with:
+      path: "/v1/workouts/events"
+      method: "GET"
+      query:
+        page: "1"
+        pageSize: "10"
+        since: "{{ variables.since_iso }}"
+
+  - name: hevy_parse_events
+    type: data.set
+    with:
+      hevy_events_payload: "$${{ steps.hevy_fetch_events.output.body | json_parse }}"
+
+  - name: hevy_process_events
+    type: foreach
+    foreach: "$${{ variables.hevy_events_payload.events }}"
+    max-iterations:
+      limit: 50
+      on-limit: continue
+    iteration-on-failure:
+      continue: true
+    steps:
+      - name: hevy_handle_event
+        type: if
+        condition: "{{ foreach.item.type }} : deleted"
+        steps:
+          - name: hevy_delete_activity
+            type: elasticsearch.request
+            on-failure:
+              continue: true
+            with:
+              method: DELETE
+              path: "/{{ consts.activities_index }}/_doc/hevy:{{ foreach.item.id }}"
+
+          - name: hevy_delete_sets_for_deleted
+            type: elasticsearch.request
+            on-failure:
+              continue: true
+            with:
+              method: POST
+              path: "/{{ consts.lifting_sets_index }}/_delete_by_query?conflicts=proceed&refresh=true"
+              body:
+                query:
+                  bool:
+                    filter:
+                      - term:
+                          source: "hevy"
+                      - term:
+                          workout_id: "{{ foreach.item.id }}"
+        else:
+          - name: hevy_stash_workout
+            type: data.set
+            with:
+              current_workout: "$${{ foreach.item.workout }}"
+
+          - name: hevy_index_workout
+            type: elasticsearch.request
+            with:
+              method: PUT
+              path: "/{{ consts.activities_index }}/_doc/hevy:{{ variables.current_workout.id }}?pipeline={{ consts.hevy_workout_pipeline }}&refresh=wait_for"
+              body:
+                _raw_workout: "$${{ variables.current_workout }}"
+                _templates: "$${{ variables.hevy_templates_payload }}"
+
+          - name: hevy_delete_stale_sets
+            type: elasticsearch.request
+            on-failure:
+              continue: true
+            with:
+              method: POST
+              path: "/{{ consts.lifting_sets_index }}/_delete_by_query?conflicts=proceed"
+              body:
+                query:
+                  bool:
+                    filter:
+                      - term:
+                          source: "hevy"
+                      - term:
+                          workout_id: "{{ variables.current_workout.id }}"
+
+          - name: hevy_loop_exercises
+            type: foreach
+            foreach: "$${{ variables.current_workout.exercises }}"
+            steps:
+              - name: hevy_stash_exercise
+                type: data.set
+                with:
+                  current_exercise: "$${{ foreach.item }}"
+                  current_exercise_pos: "$${{ foreach.index }}"
+
+              - name: hevy_loop_sets
+                type: foreach
+                foreach: "$${{ variables.current_exercise.sets }}"
+                steps:
+                  - name: hevy_index_set
+                    type: elasticsearch.request
+                    with:
+                      method: PUT
+                      path: "/{{ consts.lifting_sets_index }}/_doc/hevy:{{ variables.current_workout.id }}:{{ variables.current_exercise.index | default: variables.current_exercise_pos }}:{{ foreach.item.index | default: foreach.index }}?pipeline={{ consts.hevy_set_pipeline }}"
+                      body:
+                        _raw_workout: "$${{ variables.current_workout }}"
+                        _raw_exercise: "$${{ variables.current_exercise }}"
+                        _raw_set: "$${{ foreach.item }}"
+                        _templates: "$${{ variables.hevy_templates_payload }}"
+                        _exercise_pos: "$${{ variables.current_exercise_pos }}"
+                        _set_pos: "$${{ foreach.index }}"
+%{ endif }
+%{ if enable_garmin }
+
+  # ── Garmin: exchange Personal API key -> 24h Bearer JWT ────────────────────
+  - name: garmin_token
+    type: http
+    connector-id: "${garmin_connector_name}"
+    timeout: "30s"
+    with:
+      path: "/personalapitoken-service/personal-api/personal-api-key/token"
+      method: "POST"
+      headers:
+        Accept: "*/*"
+
+  - name: garmin_store_jwt
+    type: data.set
+    with:
+      garmin_bearer: "Bearer {{ steps.garmin_token.output.body | strip }}"
+
+  # ── Garmin: previous-day activities + lifting deduplication & HR enrichment
+  - name: garmin_fetch_activities
+    type: http
+    connector-id: "${garmin_connector_name}"
+    timeout: "30s"
+    with:
+      path: "/activitylist-service/activities/search/activities"
+      method: "GET"
+      headers:
+        Authorization: "{{ variables.garmin_bearer }}"
+      query:
+        start: "0"
+        limit: "50"
+        startDate: "{{ variables.target_date }}"
+        endDate: "{{ variables.target_date }}"
+
+  - name: garmin_parse_activities
+    type: data.set
+    with:
+      garmin_activities: "$${{ steps.garmin_fetch_activities.output.body | json_parse }}"
+
+  - name: garmin_process_activities
+    type: foreach
+    foreach: "$${{ variables.garmin_activities }}"
+    max-iterations:
+      limit: 50
+      on-limit: continue
+    iteration-on-failure:
+      continue: true
+    steps:
+      - name: garmin_stash_activity
+        type: data.set
+        with:
+          current_activity: "$${{ foreach.item }}"
+          current_activity_start_iso: "{{ foreach.item.startTimeGMT | replace: ' ', 'T' }}Z"
+
+      - name: match_lifting_workout
+        type: elasticsearch.search
+        if: "variables.current_activity.activityType.typeKey : *strength* OR variables.current_activity.activityType.typeKey : *weight*"
+        on-failure:
+          continue: true
+        with:
+          index: "{{ consts.activities_index }}"
+          size: 1
+          query:
+            bool:
+              filter:
+                - term:
+                    is_strength_activity: true
+                - exists:
+                    field: "total_sets"
+                - range:
+                    start_time_utc:
+                      gte: "{{ variables.current_activity_start_iso }}||-20m"
+                      lte: "{{ variables.current_activity_start_iso }}||+20m"
+
+      - name: garmin_index_activity
+        type: elasticsearch.request
+        with:
+          method: PUT
+          path: "/{{ consts.activities_index }}/_doc/garmin:{{ variables.current_activity.activityId }}?pipeline={{ consts.garmin_activity_pipeline }}&refresh=wait_for"
+          body:
+            _raw_activity: "$${{ variables.current_activity }}"
+            _matched_lifting_source: "{{ steps.match_lifting_workout.output.hits.hits[0]._source.source | default: '' }}"
+            _matched_lifting_workout_id: "{{ steps.match_lifting_workout.output.hits.hits[0]._source.activity_id | default: '' }}"
+
+      - name: enrich_matched_lifting_workout
+        type: elasticsearch.update
+        if: "steps.match_lifting_workout.output.hits.total.value > 0"
+        on-failure:
+          continue: true
+        with:
+          index: "{{ consts.activities_index }}"
+          id: "{{ steps.match_lifting_workout.output.hits.hits[0]._id }}"
+          doc:
+            wearable_source: "garmin"
+            wearable_activity_id: "{{ variables.current_activity.activityId }}"
+            avg_hr: "$${{ variables.current_activity.averageHR }}"
+            max_hr: "$${{ variables.current_activity.maxHR }}"
+            calories: "$${{ variables.current_activity.calories }}"
+
+  # ── Garmin: previous-day daily health (optional Fenix 5 endpoints continue)
+  - name: garmin_fetch_summary
+    type: http
+    connector-id: "${garmin_connector_name}"
+    timeout: "30s"
+    on-failure:
+      continue: true
+    with:
+      path: "/usersummary-service/v2/dailysummaries"
+      method: "GET"
+      headers:
+        Authorization: "{{ variables.garmin_bearer }}"
+      query:
+        startDate: "{{ variables.target_date }}"
+        endDate: "{{ variables.target_date }}"
+
+  - name: garmin_fetch_steps
+    type: http
+    connector-id: "${garmin_connector_name}"
+    timeout: "30s"
+    on-failure:
+      continue: true
+    with:
+      path: "/usersummary-service/stats/steps/daily/{{ variables.target_date }}/{{ variables.target_date }}"
+      method: "GET"
+      headers:
+        Authorization: "{{ variables.garmin_bearer }}"
+
+  - name: garmin_fetch_stress
+    type: http
+    connector-id: "${garmin_connector_name}"
+    timeout: "30s"
+    on-failure:
+      continue: true
+    with:
+      path: "/usersummary-service/stats/stress/daily/{{ variables.target_date }}/{{ variables.target_date }}"
+      method: "GET"
+      headers:
+        Authorization: "{{ variables.garmin_bearer }}"
+
+  - name: garmin_fetch_sleep
+    type: http
+    connector-id: "${garmin_connector_name}"
+    timeout: "30s"
+    on-failure:
+      continue: true
+    with:
+      path: "/sleep-service/sleep/dailySleep"
+      method: "GET"
+      headers:
+        Authorization: "{{ variables.garmin_bearer }}"
+      query:
+        date: "{{ variables.target_date }}"
+
+  - name: garmin_fetch_heart_rate
+    type: http
+    connector-id: "${garmin_connector_name}"
+    timeout: "30s"
+    on-failure:
+      continue: true
+    with:
+      path: "/wellness-service/wellness/dailyHeartRate"
+      method: "GET"
+      headers:
+        Authorization: "{{ variables.garmin_bearer }}"
+      query:
+        date: "{{ variables.target_date }}"
+
+  - name: garmin_fetch_weight
+    type: http
+    connector-id: "${garmin_connector_name}"
+    timeout: "30s"
+    on-failure:
+      continue: true
+    with:
+      path: "/weight-service/weight/range/{{ variables.target_date }}/{{ variables.target_date }}"
+      method: "GET"
+      headers:
+        Authorization: "{{ variables.garmin_bearer }}"
+      query:
+        includeAll: "true"
+
+  - name: garmin_fetch_food
+    type: http
+    connector-id: "${garmin_connector_name}"
+    timeout: "30s"
+    on-failure:
+      continue: true
+    with:
+      path: "/nutrition-service/food/logs/{{ variables.target_date }}"
+      method: "GET"
+      headers:
+        Authorization: "{{ variables.garmin_bearer }}"
+
+  - name: garmin_fetch_vo2_max
+    type: http
+    connector-id: "${garmin_connector_name}"
+    timeout: "30s"
+    on-failure:
+      continue: true
+    with:
+      path: "/metrics-service/metrics/maxmet/daily/{{ variables.target_date }}/{{ variables.target_date }}"
+      method: "GET"
+      headers:
+        Authorization: "{{ variables.garmin_bearer }}"
+
+  - name: garmin_fetch_hrv
+    type: http
+    connector-id: "${garmin_connector_name}"
+    timeout: "30s"
+    on-failure:
+      continue: true
+    with:
+      path: "/hrv-service/hrv/daily/{{ variables.target_date }}/{{ variables.target_date }}"
+      method: "GET"
+      headers:
+        Authorization: "{{ variables.garmin_bearer }}"
+
+  - name: garmin_fetch_body_battery
+    type: http
+    connector-id: "${garmin_connector_name}"
+    timeout: "30s"
+    on-failure:
+      continue: true
+    with:
+      path: "/wellness-service/wellness/bodyBattery/reports/daily"
+      method: "GET"
+      headers:
+        Authorization: "{{ variables.garmin_bearer }}"
+      query:
+        startDate: "{{ variables.target_date }}"
+        endDate: "{{ variables.target_date }}"
+
+  - name: garmin_index_daily_health
+    type: elasticsearch.request
+    with:
+      method: PUT
+      path: "/{{ consts.daily_health_index }}/_doc/garmin:{{ variables.target_date }}?pipeline={{ consts.garmin_daily_pipeline }}&refresh=wait_for"
+      body:
+        _calendar_date: "{{ variables.target_date }}"
+        _summary: "$${{ steps.garmin_fetch_summary.output.body | json_parse }}"
+        _steps: "$${{ steps.garmin_fetch_steps.output.body | json_parse }}"
+        _stress: "$${{ steps.garmin_fetch_stress.output.body | json_parse }}"
+        _sleep: "$${{ steps.garmin_fetch_sleep.output.body | json_parse }}"
+        _heart_rate: "$${{ steps.garmin_fetch_heart_rate.output.body | json_parse }}"
+        _weight: "$${{ steps.garmin_fetch_weight.output.body | json_parse }}"
+        _food: "$${{ steps.garmin_fetch_food.output.body | json_parse }}"
+        _vo2_max: "$${{ steps.garmin_fetch_vo2_max.output.body | json_parse }}"
+        _hrv: "$${{ steps.garmin_fetch_hrv.output.body | json_parse }}"
+        _body_battery: "$${{ steps.garmin_fetch_body_battery.output.body | json_parse }}"
+%{ endif }

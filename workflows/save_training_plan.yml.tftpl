@@ -1,0 +1,322 @@
+name: "${workflow_name}"
+description: "Create, replace, patch, or clear a structured training plan (plan envelope, goals, Monday-aligned weekly targets, and scheduled sessions) in ${plan_index}."
+enabled: true
+tags: ["training-coach", "plan"]
+
+settings:
+  timezone: "${timezone}"
+  timeout: "5m"
+
+consts:
+  plan_index: "${plan_index}"
+  plan_pipeline: "${plan_pipeline}"
+
+triggers:
+  - type: manual
+    inputs:
+      - name: mode
+        type: string
+        required: false
+        default: "replace"
+        description: "Operation mode: 'replace' (default; wipes all existing plans and saves the full new plan), 'patch' (surgically upserts/removes only the goals, weeks, or sessions passed without touching the rest of the active plan), 'upsert_plan' (replaces only docs matching plan_id while keeping other non-overlapping plans), or 'clear' (deletes the active plan or all plans)."
+      - name: plan_id
+        type: string
+        required: false
+        default: ""
+        description: "Stable lowercase kebab-case plan ID (e.g. 'spring-2027-half-marathon-cut'). Required for replace, patch, and upsert_plan; optional for clear (empty or '*' clears all plans)."
+      - name: plan_name
+        type: string
+        required: false
+        default: ""
+        description: "Human-readable plan title (e.g. 'Spring 2027 Half Marathon & Lean Cut'). Required for replace/upsert_plan; pass in patch mode too so updated weeks/sessions keep plan_name."
+      - name: start_date
+        type: string
+        required: false
+        default: ""
+        description: "Plan start date in YYYY-MM-DD format. In patch mode, leave empty unless updating plan envelope dates or event metadata."
+      - name: end_date
+        type: string
+        required: false
+        default: ""
+        description: "Plan end date in YYYY-MM-DD format. In patch mode, leave empty unless updating plan envelope dates or event metadata."
+      - name: primary_goal_category
+        type: string
+        required: false
+        default: ""
+        description: "One of: event, body_comp, strength_pr, cardio_pr, habit."
+      - name: event_name
+        type: string
+        required: false
+        default: ""
+        description: "Optional target race or event name."
+      - name: event_date
+        type: string
+        required: false
+        default: ""
+        description: "Optional target event date (YYYY-MM-DD) or empty string."
+      - name: notes
+        type: string
+        required: false
+        default: ""
+        description: "Overview notes, rationale, or life constraints factored into the plan."
+      - name: goals_json
+        type: string
+        required: false
+        default: "[]"
+        description: "JSON array of goal objects to upsert: [{id, category, metric, baseline, target, unit, target_date, priority, notes}]."
+      - name: weeks_json
+        type: string
+        required: false
+        default: "[]"
+        description: "JSON array of Monday-aligned weekly targets to upsert: [{week_start_date, week_number, phase_name, phase_type, target_total_sessions, target_lifting_sessions, target_cardio_sessions, target_run_distance, target_daily_calories, target_daily_protein_g, target_daily_steps, target_daily_sleep_hours, target_weight, notes}]."
+      - name: sessions_json
+        type: string
+        required: false
+        default: "[]"
+        description: "JSON array of planned sessions to upsert: [{planned_date, session_week_start_date, day_of_week, session_slot, phase_name, session_name, discipline, intensity, target_duration_minutes, target_distance, target_sets, notes}]."
+      - name: remove_goal_ids_json
+        type: string
+        required: false
+        default: "[]"
+        description: "Patch mode only: JSON array of goal_id strings to delete (e.g. '[\"goal-old\"]')."
+      - name: remove_week_starts_json
+        type: string
+        required: false
+        default: "[]"
+        description: "Patch mode only: JSON array of Monday week_start_date strings (YYYY-MM-DD) to remove completely (deletes both weekly_target and planned_session docs for those weeks)."
+      - name: replace_sessions_for_weeks_json
+        type: string
+        required: false
+        default: "[]"
+        description: "Patch mode only: JSON array of Monday session_week_start_date strings (YYYY-MM-DD) whose existing planned_session docs should be cleared before indexing sessions_json."
+      - name: remove_session_dates_json
+        type: string
+        required: false
+        default: "[]"
+        description: "Patch mode only: JSON array of planned_date strings (YYYY-MM-DD) whose existing planned_session docs should be deleted before indexing sessions_json (ideal for cancelling, swapping, or rescheduling individual sessions)."
+
+steps:
+  - name: prepare_plan_payload
+    type: data.set
+    with:
+      do_clear_all: "{% if inputs.mode == 'replace' or inputs.mode == '' or (inputs.mode == 'clear' and (inputs.plan_id == '' or inputs.plan_id == '*')) %}true{% else %}false{% endif %}"
+      do_clear_plan: "{% if inputs.mode == 'upsert_plan' or (inputs.mode == 'clear' and inputs.plan_id != '' and inputs.plan_id != '*') %}true{% else %}false{% endif %}"
+      do_write_docs: "{% if inputs.mode != 'clear' %}true{% else %}false{% endif %}"
+      do_write_envelope: "{% if inputs.mode != 'clear' and (inputs.mode != 'patch' or (inputs.plan_name != '' and inputs.start_date != '' and inputs.end_date != '')) %}true{% else %}false{% endif %}"
+      has_remove_goals: "{% if inputs.mode == 'patch' and inputs.remove_goal_ids_json != '' and inputs.remove_goal_ids_json != '[]' %}true{% else %}false{% endif %}"
+      has_remove_weeks: "{% if inputs.mode == 'patch' and inputs.remove_week_starts_json != '' and inputs.remove_week_starts_json != '[]' %}true{% else %}false{% endif %}"
+      has_replace_session_weeks: "{% if inputs.mode == 'patch' and inputs.replace_sessions_for_weeks_json != '' and inputs.replace_sessions_for_weeks_json != '[]' %}true{% else %}false{% endif %}"
+      has_remove_session_dates: "{% if inputs.mode == 'patch' and inputs.remove_session_dates_json != '' and inputs.remove_session_dates_json != '[]' %}true{% else %}false{% endif %}"
+      plan_envelope:
+        plan_id: "{{ inputs.plan_id }}"
+        plan_name: "{{ inputs.plan_name }}"
+        plan_status: "active"
+        plan_start_date: "{{ inputs.start_date }}"
+        plan_end_date: "{{ inputs.end_date }}"
+        primary_goal_category: "{{ inputs.primary_goal_category }}"
+        event_name: "{{ inputs.event_name }}"
+        event_date: "{{ inputs.event_date }}"
+        notes: "{{ inputs.notes }}"
+      goals_list: "$${{ inputs.goals_json | default: '[]' | json_parse }}"
+      weeks_list: "$${{ inputs.weeks_json | default: '[]' | json_parse }}"
+      sessions_list: "$${{ inputs.sessions_json | default: '[]' | json_parse }}"
+      remove_goal_ids: "$${{ inputs.remove_goal_ids_json | default: '[]' | json_parse }}"
+      remove_week_starts: "$${{ inputs.remove_week_starts_json | default: '[]' | json_parse }}"
+      replace_session_weeks: "$${{ inputs.replace_sessions_for_weeks_json | default: '[]' | json_parse }}"
+      remove_session_dates: "$${{ inputs.remove_session_dates_json | default: '[]' | json_parse }}"
+
+  - name: clear_all_plans
+    type: if
+    condition: "variables.do_clear_all : true"
+    steps:
+      - name: delete_all_plan_docs
+        type: elasticsearch.request
+        on-failure:
+          continue: true
+        with:
+          method: POST
+          path: "/{{ consts.plan_index }}/_delete_by_query?conflicts=proceed&refresh=true"
+          body:
+            query:
+              match_all: {}
+
+  - name: clear_single_plan
+    type: if
+    condition: "variables.do_clear_plan : true"
+    steps:
+      - name: delete_same_plan_docs
+        type: elasticsearch.request
+        on-failure:
+          continue: true
+        with:
+          method: POST
+          path: "/{{ consts.plan_index }}/_delete_by_query?conflicts=proceed&refresh=true"
+          body:
+            query:
+              term:
+                plan_id: "{{ inputs.plan_id }}"
+
+  - name: patch_remove_goals
+    type: if
+    condition: "variables.has_remove_goals : true"
+    steps:
+      - name: delete_selected_goals
+        type: elasticsearch.request
+        on-failure:
+          continue: true
+        with:
+          method: POST
+          path: "/{{ consts.plan_index }}/_delete_by_query?conflicts=proceed&refresh=true"
+          body:
+            query:
+              bool:
+                filter:
+                  - term:
+                      plan_id: "{{ inputs.plan_id }}"
+                  - term:
+                      doc_type: "goal"
+                  - terms:
+                      goal_id: "$${{ variables.remove_goal_ids }}"
+
+  - name: patch_remove_weeks
+    type: if
+    condition: "variables.has_remove_weeks : true"
+    steps:
+      - name: delete_selected_weeks
+        type: elasticsearch.request
+        on-failure:
+          continue: true
+        with:
+          method: POST
+          path: "/{{ consts.plan_index }}/_delete_by_query?conflicts=proceed&refresh=true"
+          body:
+            query:
+              bool:
+                filter:
+                  - term:
+                      plan_id: "{{ inputs.plan_id }}"
+                should:
+                  - terms:
+                      week_start_date: "$${{ variables.remove_week_starts }}"
+                  - terms:
+                      session_week_start_date: "$${{ variables.remove_week_starts }}"
+                minimum_should_match: 1
+
+  - name: patch_replace_session_weeks
+    type: if
+    condition: "variables.has_replace_session_weeks : true"
+    steps:
+      - name: delete_sessions_for_weeks
+        type: elasticsearch.request
+        on-failure:
+          continue: true
+        with:
+          method: POST
+          path: "/{{ consts.plan_index }}/_delete_by_query?conflicts=proceed&refresh=true"
+          body:
+            query:
+              bool:
+                filter:
+                  - term:
+                      plan_id: "{{ inputs.plan_id }}"
+                  - term:
+                      doc_type: "planned_session"
+                  - terms:
+                      session_week_start_date: "$${{ variables.replace_session_weeks }}"
+
+  - name: patch_remove_session_dates
+    type: if
+    condition: "variables.has_remove_session_dates : true"
+    steps:
+      - name: delete_sessions_for_dates
+        type: elasticsearch.request
+        on-failure:
+          continue: true
+        with:
+          method: POST
+          path: "/{{ consts.plan_index }}/_delete_by_query?conflicts=proceed&refresh=true"
+          body:
+            query:
+              bool:
+                filter:
+                  - term:
+                      plan_id: "{{ inputs.plan_id }}"
+                  - term:
+                      doc_type: "planned_session"
+                  - terms:
+                      planned_date: "$${{ variables.remove_session_dates }}"
+
+  - name: write_plan_documents
+    type: if
+    condition: "variables.do_write_docs : true"
+    steps:
+      - name: maybe_write_envelope
+        type: if
+        condition: "variables.do_write_envelope : true"
+        steps:
+          - name: index_plan_envelope
+            type: elasticsearch.request
+            with:
+              method: PUT
+              path: "/{{ consts.plan_index }}/_doc/{{ inputs.plan_id }}:plan?pipeline={{ consts.plan_pipeline }}"
+              body:
+                _doc_type: "plan"
+                _envelope: "$${{ variables.plan_envelope }}"
+                _item: {}
+
+      - name: index_goals
+        type: foreach
+        foreach: "$${{ variables.goals_list }}"
+        max-iterations:
+          limit: 25
+          on-limit: continue
+        steps:
+          - name: put_goal_doc
+            type: elasticsearch.request
+            with:
+              method: PUT
+              path: "/{{ consts.plan_index }}/_doc/{{ inputs.plan_id }}:goal:{{ foreach.item.id | default: foreach.index }}?pipeline={{ consts.plan_pipeline }}"
+              body:
+                _doc_type: "goal"
+                _envelope: "$${{ variables.plan_envelope }}"
+                _item: "$${{ foreach.item }}"
+
+      - name: index_weekly_targets
+        type: foreach
+        foreach: "$${{ variables.weeks_list }}"
+        max-iterations:
+          limit: 52
+          on-limit: continue
+        steps:
+          - name: put_week_doc
+            type: elasticsearch.request
+            with:
+              method: PUT
+              path: "/{{ consts.plan_index }}/_doc/{{ inputs.plan_id }}:week:{{ foreach.item.week_start_date }}?pipeline={{ consts.plan_pipeline }}"
+              body:
+                _doc_type: "weekly_target"
+                _envelope: "$${{ variables.plan_envelope }}"
+                _item: "$${{ foreach.item }}"
+
+      - name: index_planned_sessions
+        type: foreach
+        foreach: "$${{ variables.sessions_list }}"
+        max-iterations:
+          limit: 150
+          on-limit: continue
+        steps:
+          - name: put_session_doc
+            type: elasticsearch.request
+            with:
+              method: PUT
+              path: "/{{ consts.plan_index }}/_doc/{{ inputs.plan_id }}:session:{{ foreach.item.planned_date }}:{{ foreach.item.session_slot | default: foreach.index }}?pipeline={{ consts.plan_pipeline }}"
+              body:
+                _doc_type: "planned_session"
+                _envelope: "$${{ variables.plan_envelope }}"
+                _item: "$${{ foreach.item }}"
+
+  - name: refresh_plan_index
+    type: elasticsearch.request
+    with:
+      method: POST
+      path: "/{{ consts.plan_index }}/_refresh"

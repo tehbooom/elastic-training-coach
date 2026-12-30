@@ -1,0 +1,160 @@
+{
+  "exercise_templates": [
+    {
+      "id": "79D0BB3A",
+      "title": "Bench Press (Barbell)",
+      "type": "weight_reps",
+      "primary_muscle_group": "chest",
+      "secondary_muscle_groups": ["triceps", "shoulders"],
+      "equipment": "barbell",
+      "is_custom": false
+    },
+    {
+      "id": "55E6546F",
+      "title": "Bent Over Row (Barbell)",
+      "type": "weight_reps",
+      "primary_muscle_group": "upper_back",
+      "secondary_muscle_groups": ["lats", "biceps"],
+      "equipment": "barbell",
+      "is_custom": false
+    },
+    {
+      "id": "1B2B1E7C",
+      "title": "Pull Up",
+      "type": "bodyweight_reps",
+      "primary_muscle_group": "lats",
+      "secondary_muscle_groups": ["upper_back", "biceps"],
+      "equipment": "none",
+      "is_custom": false
+    },
+    {
+      "id": "C6C9B8A0",
+      "title": "Plank",
+      "type": "duration",
+      "primary_muscle_group": "abdominals",
+      "secondary_muscle_groups": [],
+      "equipment": "none",
+      "is_custom": false
+    }
+  ],
+  "workouts": [
+    {
+      "id": "w-2026-12-27-upper",
+      "title": "Upper A — Cut Week 4",
+      "routine_id": "r-upper-a",
+      "description": "Felt strong despite 500 kcal deficit.",
+      "start_time": "2026-12-27T13:30:00Z",
+      "end_time": "2026-12-27T14:25:00Z",
+      "created_at": "2026-12-27T14:26:00Z",
+      "updated_at": "2026-12-27T14:26:00Z",
+      "exercises": [
+        {
+          "index": 0,
+          "title": "Bench Press (Barbell)",
+          "notes": "Controlled eccentric",
+          "exercise_template_id": "79D0BB3A",
+          "supersets_id": null,
+          "sets": [
+            {
+              "index": 0,
+              "type": "warmup",
+              "weight_kg": 60.0,
+              "reps": 8,
+              "distance_meters": null,
+              "duration_seconds": null,
+              "rpe": null,
+              "custom_metric": null
+            },
+            {
+              "index": 1,
+              "type": "normal",
+              "weight_kg": 100.0,
+              "reps": 5,
+              "distance_meters": null,
+              "duration_seconds": null,
+              "rpe": 8.0,
+              "custom_metric": null
+            },
+            {
+              "index": 2,
+              "type": "failure",
+              "weight_kg": 100.0,
+              "reps": 5,
+              "distance_meters": null,
+              "duration_seconds": null,
+              "rpe": 9.5,
+              "custom_metric": null
+            }
+          ]
+        },
+        {
+          "index": 1,
+          "title": "Bent Over Row (Barbell)",
+          "notes": "",
+          "exercise_template_id": "55E6546F",
+          "supersets_id": 1,
+          "sets": [
+            {
+              "index": 0,
+              "type": "normal",
+              "weight_kg": 80.0,
+              "reps": 8,
+              "distance_meters": null,
+              "duration_seconds": null,
+              "rpe": 8.0,
+              "custom_metric": null
+            },
+            {
+              "index": 1,
+              "type": "normal",
+              "weight_kg": 80.0,
+              "reps": 8,
+              "distance_meters": null,
+              "duration_seconds": null,
+              "rpe": 8.5,
+              "custom_metric": null
+            }
+          ]
+        },
+        {
+          "index": 2,
+          "title": "Pull Up",
+          "notes": "Bodyweight",
+          "exercise_template_id": "1B2B1E7C",
+          "supersets_id": 1,
+          "sets": [
+            {
+              "index": 0,
+              "type": "normal",
+              "weight_kg": null,
+              "reps": 10,
+              "distance_meters": null,
+              "duration_seconds": null,
+              "rpe": 8.5,
+              "custom_metric": null
+            }
+          ]
+        },
+        {
+          "index": 3,
+          "title": "Plank",
+          "notes": null,
+          "exercise_template_id": "C6C9B8A0",
+          "supersets_id": null,
+          "sets": [
+            {
+              "index": 0,
+              "type": "normal",
+              "weight_kg": null,
+              "reps": null,
+              "distance_meters": null,
+              "duration_seconds": 60,
+              "rpe": null,
+              "custom_metric": null
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

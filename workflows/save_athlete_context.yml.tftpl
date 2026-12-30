@@ -1,0 +1,123 @@
+name: "${workflow_name}"
+description: "Upsert or retire a canonical Context Engine Knowledge Indicator (KI) in ${ai_index_dest} for athlete life context (family, holidays, injuries, travel, schedule, preferences)."
+enabled: true
+tags: ["training-coach", "context-engine", "memory"]
+
+settings:
+  timezone: "${timezone}"
+  timeout: "2m"
+
+consts:
+  ai_index_dest: "${ai_index_dest}"
+  workflow_uri: "workflow://${workflow_name}"
+
+triggers:
+  - type: manual
+    inputs:
+      - name: ki_id
+        type: string
+        required: true
+        description: "Stable lowercase kebab-case ID for this context item (e.g. 'us-thanksgiving', 'family-two-toddlers', 'injury-lower-back', 'april-birthdays'). Reuse the same ID to update or retire."
+      - name: ki_type
+        type: string
+        required: true
+        description: "Category: family, holiday, injury, schedule, location, preference, life_event, or goal."
+      - name: title
+        type: string
+        required: true
+        description: "Short human-readable title for the Knowledge Indicator."
+      - name: description
+        type: string
+        required: true
+        description: "One-sentence summary of this athlete context."
+      - name: content
+        type: string
+        required: true
+        description: "Detailed coaching-relevant context, constraints, timing, and how training or expectations should adapt."
+      - name: tags
+        type: string
+        required: false
+        default: ""
+        description: "Comma-separated lowercase tags (e.g. 'us,holidays,november,family')."
+      - name: recurrence
+        type: string
+        required: false
+        default: "ongoing"
+        description: "Cadence: 'ongoing', 'annual', or 'one_time'."
+      - name: expires_at
+        type: string
+        required: false
+        default: ""
+        description: "Optional ISO-8601 expiry timestamp (e.g. '2027-05-01T00:00:00Z') for temporary events or short-term injuries. Leave empty for ongoing or annual facts."
+      - name: status
+        type: string
+        required: false
+        default: "active"
+        description: "Lifecycle status: 'active' to save/update, or 'deleted' to retire/tombstone an outdated fact (e.g. healed injury)."
+
+steps:
+  - name: prepare_fields
+    type: data.set
+    with:
+      now_iso: "{{ 'now' | date: '%Y-%m-%dT%H:%M:%SZ' }}"
+      lifecycle_status: "{% if inputs.status == 'deleted' %}deleted{% else %}active{% endif %}"
+      clean_recurrence: "{% if inputs.recurrence and inputs.recurrence != '' %}{{ inputs.recurrence }}{% else %}ongoing{% endif %}"
+      has_expiry: "{% if inputs.expires_at and inputs.expires_at != '' %}true{% else %}false{% endif %}"
+      tags_array: "$${{ inputs.tags | strip | split: ',' }}"
+
+  - name: write_ki_with_expiry
+    type: if
+    condition: "variables.has_expiry : true"
+    steps:
+      - name: index_ki_expiring
+        type: elasticsearch.request
+        with:
+          method: PUT
+          path: "/{{ consts.ai_index_dest }}/_doc/{{ inputs.ki_id }}?refresh=wait_for"
+          body:
+            "@timestamp": "{{ variables.now_iso }}"
+            updated_at: "{{ variables.now_iso }}"
+            id: "{{ inputs.ki_id }}"
+            type: "{{ inputs.ki_type }}"
+            title: "{{ inputs.title }}"
+            description: "{{ inputs.description }}"
+            content: "{{ inputs.content }}"
+            tags: "$${{ variables.tags_array }}"
+            expires_at: "{{ inputs.expires_at }}"
+            attributes:
+              recurrence: "{{ variables.clean_recurrence }}"
+              source: "coach_conversation"
+            governance:
+              lifecycle:
+                status: "{{ variables.lifecycle_status }}"
+              provenance:
+                created_by:
+                  uri: "{{ consts.workflow_uri }}"
+                updated_by:
+                  uri: "{{ consts.workflow_uri }}"
+    else:
+      - name: index_ki_permanent
+        type: elasticsearch.request
+        with:
+          method: PUT
+          path: "/{{ consts.ai_index_dest }}/_doc/{{ inputs.ki_id }}?refresh=wait_for"
+          body:
+            "@timestamp": "{{ variables.now_iso }}"
+            updated_at: "{{ variables.now_iso }}"
+            id: "{{ inputs.ki_id }}"
+            type: "{{ inputs.ki_type }}"
+            title: "{{ inputs.title }}"
+            description: "{{ inputs.description }}"
+            content: "{{ inputs.content }}"
+            tags: "$${{ variables.tags_array }}"
+            attributes:
+              recurrence: "{{ variables.clean_recurrence }}"
+              source: "coach_conversation"
+            governance:
+              lifecycle:
+                status: "{{ variables.lifecycle_status }}"
+              provenance:
+                created_by:
+                  uri: "{{ consts.workflow_uri }}"
+                updated_by:
+                  uri: "{{ consts.workflow_uri }}"

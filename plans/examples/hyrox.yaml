@@ -1,0 +1,105 @@
+plan_id: hyrox-open-example
+name: "12-Week HYROX Open Prep"
+status: paused
+units: metric
+start_date: 2027-01-04
+end_date: 2027-03-28
+notes: "Example metric-unit HYROX plan blending compromised running, sleds, wall balls, and strength."
+
+event:
+  name: "HYROX Open"
+  type: hyrox
+  date: 2027-03-28
+  target_time_minutes: 72
+
+goals:
+  - id: hyrox-time
+    category: event
+    metric: race_time_min
+    discipline: hyrox
+    direction: decrease
+    baseline: 82.0
+    target: 72.0
+    unit: min
+    priority: primary
+
+  - id: ten-k-run
+    category: cardio_pr
+    metric: race_time_min
+    discipline: run
+    distance: 10.0
+    distance_unit: km
+    direction: decrease
+    baseline: 48.0
+    target: 44.0
+    unit: min
+    priority: secondary
+
+daily_targets:
+  calories: 2700
+  protein_g: 175
+  steps: 10000
+  sleep_hours: 8.0
+
+weekly_targets:
+  total_sessions: 7
+  by_discipline:
+    run: { sessions: 3, distance: 32.0, unit: km }
+    lifting: { sessions: 2 }
+    hyrox: { sessions: 2 }
+
+weekly_schedule:
+  - day: mon
+    name: "Full Body Strength (Sled Focus)"
+    discipline: lifting
+    intensity: heavy
+    muscle_regions: [legs, back, chest, core]
+    target_duration_min: 60
+  - day: tue
+    name: "Threshold 1km Repeats"
+    discipline: run
+    intensity: threshold
+    target_distance: 10.0
+    unit: km
+  - day: wed
+    name: "HYROX Erg + Station Circuit"
+    discipline: hyrox
+    intensity: moderate
+    target_duration_min: 55
+  - day: thu
+    name: "Easy Zone 2 Run"
+    discipline: run
+    intensity: easy
+    target_distance: 10.0
+    unit: km
+  - day: fri
+    name: "Upper & Grip Strength"
+    discipline: lifting
+    intensity: moderate
+    muscle_regions: [back, shoulders, arms, core]
+    target_duration_min: 50
+  - day: sat
+    name: "Compromised Running Sim"
+    discipline: hyrox
+    intensity: race_pace
+    target_duration_min: 65
+  - day: sun
+    name: "Easy Aerobic Run"
+    discipline: run
+    intensity: easy
+    target_distance: 12.0
+    unit: km
+
+phases:
+  - name: "Engine & Strength Base"
+    type: base
+    weeks: [1, 2, 3, 4]
+    volume_multiplier: 0.9
+  - name: "Race Specific Build"
+    type: build
+    weeks: [5, 6, 7, 8, 9, 10]
+    volume_multiplier: 1.05
+  - name: "Taper"
+    type: taper
+    weeks: [11, 12]
+    volume_multiplier: 0.6
